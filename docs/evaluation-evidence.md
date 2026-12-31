@@ -128,9 +128,9 @@ After PID 46414도 56번 쟀다. 값은 49가지였고(Before는 1가지), RSS�
 
 | 보고서 | 저장소 파일 | Issues 탭 |
 |---|---|---|
-| `[Bug] OOM Crash - …` | [01-oom-crash.md](../issues/01-oom-crash.md) | [Issues](https://github.com/duswls98952/Codyssey_B4-2/issues) |
-| `[Bug] CPU Latency - …` | [02-cpu-latency.md](../issues/02-cpu-latency.md) | [Issues](https://github.com/duswls98952/Codyssey_B4-2/issues) |
-| `[Bug] Deadlock - …` | [03-deadlock.md](../issues/03-deadlock.md) | [Issues](https://github.com/duswls98952/Codyssey_B4-2/issues) |
+| `[Bug] OOM Crash - …` | [01-oom-crash.md](../issues/01-oom-crash.md) | [#1](https://github.com/duswls98952/Codyssey_B4-2/issues/1) |
+| `[Bug] CPU Latency - …` | [02-cpu-latency.md](../issues/02-cpu-latency.md) | [#2](https://github.com/duswls98952/Codyssey_B4-2/issues/2) |
+| `[Bug] Deadlock - …` | [03-deadlock.md](../issues/03-deadlock.md) | [#3](https://github.com/duswls98952/Codyssey_B4-2/issues/3) |
 
 ---
 
