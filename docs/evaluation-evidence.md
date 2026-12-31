@@ -24,6 +24,14 @@ Heap이 25MB에서 275MB까지 늘다가 17:23:00,909에 `[MemoryGuard] Memory l
 
 앱 로그 파일에도 MemoryGuard 종료 두 줄(PID 3521)이 남아 있다.
 
+![OOM 재현 실행 ps와 top](screenshots/02-6-repro-ps-top.png)
+
+같은 조건으로 한 번 더 실행했다(PID 91443). `top -b -d 3 -p`로 3초마다 출력해 보니 RES가 145,040KB에서 273,080KB까지 3초마다 25MB씩 늘었다. 17:01:32 회차부터는 앱 줄이 사라졌다.
+
+![OOM 재현 실행 앱 화면](screenshots/02-6-repro-app.png)
+
+재현 실행도 17:01:32,003에 `Self-terminating process 91443`, `exit code: 137`로 같은 방식으로 끝났다.
+
 ---
 
 ## 1-2

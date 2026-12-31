@@ -28,7 +28,7 @@
 ```
 
 - 제공 앱 바이너리는 저장소에 넣지 않았다.
-- 앱 로그(`agent_app.log`)와 관제 로그(`monitor.log`)는 VM의 `~/agent-leak-app/logs/` 아래 단계별 폴더(`stage1/`, `stage2-oom/`, `stage3-explore/`, `stage3-cpu/`, `stage4-deadlock/`)에 보관했다. 보고서에는 필요한 줄을 발췌해 넣었다.
+- 앱 로그(`agent_app.log`)와 관제 로그(`monitor.log`)는 VM의 `~/agent-leak-app/logs/` 아래 단계별 폴더(`stage1/`, `stage2-oom/`, `stage3-explore/`, `stage3-cpu/`, `stage4-deadlock/`, `stage5-oom-tools/`)에 보관했다. 보고서에는 필요한 줄을 발췌해 넣었다.
 
 ## 실행 환경
 

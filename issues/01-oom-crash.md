@@ -107,6 +107,63 @@ exit code: 137
 
 ![앱 로그 grep](../docs/screenshots/02-5-app-log-grep.png)
 
+### 2-4. 시스템 도구 출력: ps, top (같은 조건의 재현 실행)
+Before와 같은 명령(`MEMORY_LIMIT=256 timeout 120`)으로 한 번 더 실행했다. 2026-12-31 17:00:59에 시작했고 앱 자식 PID는 91443이다. 실행하는 동안 다른 창에서 아래 명령을 돌렸다.
+
+```bash
+sleep 5; ps -ef | grep '[a]gent-leak-app'; top -b -d 3 -n 11 -p $(pgrep -n agent-leak-app) | grep -E '^top -|agent-leak'
+```
+- `top -b -d 3 -n 11 -p <PID>`: 앱 자식 프로세스 하나를 3초 간격으로 11번 글자로 출력한다. 앱이 Heap을 늘리는 주기와 같은 3초 간격이다.
+
+```text
+heoney   91441  1280  0 17:00 pts/0    00:00:00 timeout 120 ./agent-leak-app-arm64
+heoney   91442 91441  0 17:00 pts/0    00:00:00 ./agent-leak-app-arm64
+heoney   91443 91442  1 17:00 pts/0    00:00:00 ./agent-leak-app-arm64
+top - 17:01:14 up  6:43,  3 users,  load average: 0.04, 0.04, 0.00
+  91443 heoney    30  10  153172 145040   8944 S   0.0   3.6   0:00.16 agent-leak-app-
+top - 17:01:17 up  6:43,  4 users,  load average: 0.04, 0.04, 0.00
+  91443 heoney    30  10  178776 170648   8944 S   1.0   4.3   0:00.19 agent-leak-app-
+top - 17:01:20 up  6:43,  3 users,  load average: 0.04, 0.04, 0.00
+  91443 heoney    30  10  204380 196256   8944 S   1.0   4.9   0:00.22 agent-leak-app-
+top - 17:01:23 up  6:43,  3 users,  load average: 0.03, 0.04, 0.00
+  91443 heoney    30  10  229984 221864   8944 S   0.7   5.5   0:00.24 agent-leak-app-
+top - 17:01:26 up  6:43,  3 users,  load average: 0.03, 0.04, 0.00
+  91443 heoney    30  10  255588 247472   8944 S   0.7   6.2   0:00.26 agent-leak-app-
+top - 17:01:29 up  6:43,  3 users,  load average: 0.03, 0.04, 0.00
+  91443 heoney    30  10  281192 273080   8944 S   1.7   6.8   0:00.31 agent-leak-app-
+top - 17:01:32 up  6:43,  3 users,  load average: 0.03, 0.03, 0.00
+top - 17:01:35 up  6:44,  3 users,  load average: 0.03, 0.03, 0.00
+...
+```
+(`ps -ef` 결과 중 다른 창의 `watch` 줄은 생략했다.)
+
+| 칸 | 뜻 |
+|---|---|
+| `PID 91443`, `PPID 91442` | `timeout`(91441) → 껍데기 부모(91442) → 앱 자식(91443) |
+| `NI 10` | 앱이 시작할 때 스스로 우선순위를 낮춘 값(`nice=10`) |
+| `VIRT` | 프로세스가 받은 가상 메모리 크기(KB) |
+| `RES` | 실제로 차지한 물리 메모리(KB). monitor.sh의 PROC_RSS와 같은 값 |
+| `%CPU` | 코어 하나 기준 CPU 사용률 |
+
+- `RES`가 3초마다 정확히 25,608KB(= 25MB)씩 늘었다. 145,040KB에서 273,080KB까지 직선으로 증가했다. `VIRT`도 같은 폭으로 늘었다. 새로 받은 메모리를 바로 실제로 쓰고 있다는 뜻이다.
+- 같은 동안 `%CPU`는 0~1.7%다. CPU가 아니라 메모리만 늘어난다.
+- 17:01:32 회차부터 앱 줄이 사라진다. 앱 로그의 종료 시각과 일치한다.
+
+```text
+2026-12-31 17:01:32,002 [INFO] [MemoryWorker] Current Heap: 275MB
+2026-12-31 17:01:32,003 [CRITICAL] [MemoryGuard] Memory limit exceeded (275MB >= 256MB) / (Recommend Over 256MB)
+2026-12-31 17:01:32,003 [CRITICAL] [MemoryGuard] Self-terminating process 91443 to prevent system instability.
+
+>>> [SYSTEM] SELF-TERMINATED (Memory Limit Exceeded) <<<
+
+Killed
+exit code: 137
+```
+- 시작부터 종료까지 약 33초, 275MB에서 MemoryGuard가 종료, exit 137이다. 2-1의 Before(PID 3521)와 똑같이 재현됐다.
+
+![재현 실행 앱 화면](../docs/screenshots/02-6-repro-app.png)
+![재현 실행 ps와 top](../docs/screenshots/02-6-repro-ps-top.png)
+
 ## 3. Root Cause Analysis
 
 ### 무엇이 일어났나
