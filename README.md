@@ -23,6 +23,7 @@
 │   ├── 02-cpu-latency.md      # [Bug] CPU Latency
 │   └── 03-deadlock.md         # [Bug] Deadlock
 └── docs/
+    ├── evaluation-evidence.md # 평가 항목 순서대로 모은 증빙 캡처
     └── screenshots/           # 증빙 캡처. 앞 번호 = 단계 (01 준비, 02 OOM, 03 CPU, 04 Deadlock)
 ```
 
