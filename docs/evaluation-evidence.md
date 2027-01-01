@@ -2,6 +2,8 @@
 
 평가 항목 순서대로 증빙 캡처를 모았다. 번호는 `항목-문항` 순서다(예: 1-3은 항목 1의 세 번째 문항). 캡처마다 아래에 무엇을 보여 주는지 짧게 적었다. 자세한 분석은 각 보고서를 본다.
 
+관제 수치가 나오는 문항에는 **관련 코드** 줄을 달았다. 링크를 누르면 [monitor.sh](../monitor.sh)의 해당 줄로 이동한다.
+
 | 보고서 | 파일 |
 |---|---|
 | OOM Crash | [issues/01-oom-crash.md](../issues/01-oom-crash.md) |
@@ -32,6 +34,11 @@ Heap이 25MB에서 275MB까지 늘다가 17:23:00,909에 `[MemoryGuard] Memory l
 
 재현 실행도 17:01:32,003에 `Self-terminating process 91443`, `exit code: 137`로 같은 방식으로 끝났다.
 
+**관련 코드**
+- [monitor.sh:131-135](../monitor.sh#L131-L135): 포트를 연 자식 PID를 측정 대상으로 고른다(로그의 `PID:3521`).
+- [monitor.sh:205-214](../monitor.sh#L205-L214): `/proc/<PID>/status`의 `VmRSS`를 읽어 PROC_RSS(MB)와 PROC_MEM(%)을 만든다.
+- [monitor.sh:229-230](../monitor.sh#L229-L230): 시각, PID, 측정값을 monitor.log 한 줄로 쓴다.
+
 ---
 
 ## 1-2
@@ -47,6 +54,10 @@ Heap이 25MB에서 275MB까지 늘다가 17:23:00,909에 `[MemoryGuard] Memory l
 ![OOM After monitor.log 회복 구간](screenshots/02-4-after-monitor-recovery.png)
 
 PID 6465의 RSS가 516.4MB(17:32:49)에서 16.5MB(17:32:51)로 떨어진 뒤 다시 늘었다. VM 전체 MEM도 21.7%에서 9.0%로 함께 떨어졌다.
+
+**관련 코드**
+- [monitor.sh:205-214](../monitor.sh#L205-L214): 앱 프로세스의 RSS(PROC_RSS)
+- [monitor.sh:175-176](../monitor.sh#L175-L176): VM 전체 MEM. `/proc/meminfo`의 (MemTotal − MemAvailable) ÷ MemTotal
 
 ---
 
@@ -68,6 +79,11 @@ PID 6465의 RSS가 516.4MB(17:32:49)에서 16.5MB(17:32:51)로 떨어진 뒤 다
 
 PID 29982의 13줄이다. 프로세스 CPU(PROC_CPU 0~4%)와 VM 전체 CPU(0.5~3.5%)를 나눠 기록했다. 마지막 19:04:17 줄의 `N/A`는 측정 도중 Watchdog이 프로세스를 끝냈기 때문이다.
 
+**관련 코드**
+- [monitor.sh:165-173](../monitor.sh#L165-L173): VM 전체 CPU. `/proc/stat`을 1초 간격으로 두 번 읽은 차이
+- [monitor.sh:194-203](../monitor.sh#L194-L203): 같은 1초 동안의 앱 프로세스 CPU(PROC_CPU). 측정 중 프로세스가 사라지면 `N/A`
+- [monitor.sh:77-80](../monitor.sh#L77-L80): `N/A`일 때는 단위를 붙이지 않는다.
+
 ---
 
 ## 1-4
@@ -87,6 +103,10 @@ Peak와 cooldown을 세 번 반복한 뒤 `exit code: 124`로 끝났다. 180초 
 ![CPU After monitor.log 요약](screenshots/03-5-after-monitor-summary.png)
 
 After PID 31963의 기록 85줄(19:13:42~19:16:41)이다. PROC_CPU 최대 7.0%, VM 전체 CPU 최대 4.0%였다.
+
+**관련 코드**
+- [monitor.sh:194-203](../monitor.sh#L194-L203): PROC_CPU 계산
+- [monitor.sh:165-173](../monitor.sh#L165-L173): VM 전체 CPU 계산
 
 ---
 
@@ -108,6 +128,10 @@ After PID 31963의 기록 85줄(19:13:42~19:16:41)이다. PROC_CPU 최대 7.0%, 
 
 PID 42420을 56번 쟀는데, 값이 `PROC_CPU:0.0% PROC_RSS:16.5MB PROC_MEM:0.4%` 한 가지뿐이었다(`sort | uniq -c`). CPU와 메모리가 전혀 변하지 않았다.
 
+**관련 코드**
+- [monitor.sh:121-126](../monitor.sh#L121-L126): 앱 프로세스가 있는지 `pgrep -f`로 확인한다. 없으면 exit 1이라 로그 줄이 남지 않는다. 56줄이 남았다는 것은 그동안 PID가 살아 있었다는 뜻이다.
+- [monitor.sh:194-214](../monitor.sh#L194-L214): 매번 같은 값이 찍힌 PROC_CPU, PROC_RSS, PROC_MEM을 계산하는 부분
+
 ---
 
 ## 1-6
@@ -123,6 +147,9 @@ PID 42420을 56번 쟀는데, 값이 `PROC_CPU:0.0% PROC_RSS:16.5MB PROC_MEM:0.4
 ![Deadlock After monitor.log](screenshots/04-4-after-monitor-log.png)
 
 After PID 46414도 56번 쟀다. 값은 49가지였고(Before는 1가지), RSS가 16.5~516.4MB를 오갔다. 같은 로그 파일 안에서 Before는 `BLOCKED`로, After는 `All tasks completed`로 끝났다.
+
+**관련 코드**
+- [monitor.sh:194-214](../monitor.sh#L194-L214): Before와 같은 코드로 잰 값이다. 코드는 그대로이고 앱 설정만 바뀌었다.
 
 ![Deadlock After 종료 코드](screenshots/04-3-after-app-end.png)
 
@@ -178,6 +205,18 @@ After PID 46414도 56번 쟀다. 값은 49가지였고(Before는 1가지), RSS�
 
 같은 방법(`awk '{print $2, $5, $7, $8, $9}'`)으로 After 전체를 뽑은 결과다. 늘다가 회복하고 다시 느는 패턴이 보인다. 이 캡처는 N/A 표시를 고치기 전의 것이라 마지막 줄이 `N/A%`, `N/AMB`로 찍혀 있다.
 
+**관련 코드** (monitor.sh 실행 순서대로)
+
+| 순서 | 코드 | 하는 일 |
+|---|---|---|
+| 1 | [monitor.sh:121-126](../monitor.sh#L121-L126) | `pgrep -f`로 앱 프로세스 확인 |
+| 2 | [monitor.sh:128-143](../monitor.sh#L128-L143) | `ss -tlnpH`로 15034 LISTEN 확인, 포트를 연 자식 PID 선택 |
+| 3 | [monitor.sh:165-187](../monitor.sh#L165-L187) | VM 전체 CPU(`/proc/stat`), MEM(`/proc/meminfo`), DISK(`df -P /`)와 임계값 경고 |
+| 4 | [monitor.sh:205-214](../monitor.sh#L205-L214) | 메모리 증가 추적의 핵심. `/proc/<PID>/status`의 `VmRSS` → PROC_RSS, PROC_MEM |
+| 5 | [monitor.sh:229-230](../monitor.sh#L229-L230) | 로그 한 줄 형식 만들기 |
+| 6 | [monitor.sh:234-242](../monitor.sh#L234-L242) | `>>`로 monitor.log에 추가(flock 잠금) |
+| 7 | [monitor.sh:82-98](../monitor.sh#L82-L98) | 10MB를 넘으면 monitor.log.1~.9로 교체 |
+
 ---
 
 ## 2-2
@@ -208,6 +247,11 @@ monitor.sh는 같은 1초 동안 `/proc/stat`(VM 전체)과 `/proc/<PID>/stat`�
 - `top -H -b -n 1 -p <PID>`: `-H` 스레드별, `-b -n 1` 한 번만 글자로 출력.
 - `ps -L -o pid,lwp,stat,pcpu,pmem,wchan:20,comm`: `-L` 스레드별, `wchan` 커널 안에서 기다리는 지점.
 
+**관련 코드**
+- [monitor.sh:100-103](../monitor.sh#L100-L103): `/proc/stat` 첫 줄에서 VM 전체 누적 CPU 시간과 idle 시간을 읽는다.
+- [monitor.sh:105-112](../monitor.sh#L105-L112): `/proc/<PID>/stat`의 utime+stime을 읽는다. 프로그램 이름의 괄호 안 공백을 피하려고 마지막 `)` 뒤부터 칸을 센다.
+- [monitor.sh:194-203](../monitor.sh#L194-L203): 1초 동안 늘어난 틱 ÷ 전체 틱 × 코어 수 × 100. top의 `%CPU`와 같은 "코어 하나 기준"이다.
+
 ---
 
 ## 2-3
@@ -225,6 +269,9 @@ monitor.sh는 같은 1초 동안 `/proc/stat`(VM 전체)과 `/proc/<PID>/stat`�
 
 monitor.log로 전 구간의 정체를 확인했다. 56번 측정값이 1가지뿐이었다.
 
+**관련 코드**
+- [monitor.sh:194-214](../monitor.sh#L194-L214): 정체를 확인한 PROC_CPU, PROC_RSS, PROC_MEM 값을 만드는 부분
+
 ---
 
 ## 3-1
@@ -236,6 +283,10 @@ monitor.log로 전 구간의 정체를 확인했다. 56번 측정값이 1가지�
 ![종료 순간 VM 메모리](screenshots/02-2-before-monitor-log.png)
 
 종료 직전 VM 전체 MEM은 15.3%로 여유가 있었다. 커널이 아니라 앱의 보호 정책이 한도(256MB)에서 끊었다는 근거다.
+
+**관련 코드**
+- [monitor.sh:175-176](../monitor.sh#L175-L176): VM 전체 MEM(15.3%)
+- [monitor.sh:205-214](../monitor.sh#L205-L214): 앱 프로세스 RSS(266.7MB)
 
 ---
 
@@ -275,7 +326,7 @@ CPU는 여러 프로세스가 번갈아 나눠 쓰는 자원이다. 한 프로�
 
 | 번호 | 근거 |
 |---|---|
-| 4-1 | [01-oom-crash.md](../issues/01-oom-crash.md) 4절 "한계와 근본 해결 제안"의 RSS 증가 추세 경고 |
+| 4-1 | [01-oom-crash.md](../issues/01-oom-crash.md) 4절 "한계와 근본 해결 제안"의 RSS 증가 추세 경고. 고칠 자리는 RSS를 재는 [monitor.sh:205-214](../monitor.sh#L205-L214)와 경고를 내는 [monitor.sh:185-187](../monitor.sh#L185-L187)이다 |
 | 4-2 | 세 보고서의 3절 비교. Deadlock은 보호 장치에 걸리지 않고 살아 있는 채 멈춘다([03-deadlock.md](../issues/03-deadlock.md) 3절 "왜 보호 장치가 못 잡나") |
 | 4-3 | OOM은 메모리 수치가 계속 변하고, Deadlock은 수치가 정지한다. 1-1과 1-5의 monitor.log 패턴 차이로 구분한다 |
 | 4-4 | 세 보고서 4절의 코드 수준 개선: 메모리 해제·캐시 상한 / 작업 분할·cgroup CPUQuota / 락 순서 통일·시간 제한 락 |
